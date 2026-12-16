@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARUTA 業務ハブ</title>
+<style>
+:root{color-scheme:light;--navy:#1c2559;--navy2:#2a3577;--ink:#141a3a;--sub:#5a6080;--line:#e4e6f0;--panel:#f5f6fb;--bg:#fff;--sun1:#f7c300;--sun2:#ef7d1a;--sun3:#e2481c;--ok:#1f8a5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif}
+button,input,select,textarea{font:inherit}
+header{background:var(--navy);color:#fff;padding:20px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;max-width:1240px;margin:0 auto}
+h1{margin:0;font-size:30px;line-height:1.1;font-weight:900}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--sun1);margin-bottom:6px}
+.today{color:#d6d9ee}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:1240px;margin:18px auto 0}
+.kpi{background:var(--navy2);border-radius:12px 12px 0 0;padding:12px 16px;cursor:pointer;border:0;color:#fff;text-align:left}
+.kpi b{display:block;font-size:34px;line-height:1.1}
+.kpi span{font-size:14px;color:#c9cde6}
+.kpi.hot{background:linear-gradient(90deg,var(--sun2),var(--sun3))}
+.kpi.hot span{color:#fff}
+nav{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:12px max(4vw,16px) 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{border:0;background:none;padding:10px 16px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;color:var(--sub);font-weight:700}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--sun2)}
+main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar input[type=search]{flex:1 1 220px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;min-height:38px}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;background:var(--panel);color:var(--ink)}
+.btn.main{background:var(--sun2);color:#fff}
+.btn.danger{background:#fde8e3;color:#b3341a}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--sun1);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 12px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+h2{font-size:18px;margin:24px 0 8px;display:flex;gap:8px;align-items:baseline}
+h2 em{font-style:normal;font-size:14px;color:var(--sub);font-weight:400}
+h2.late{color:var(--sun3)}
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.st{width:36px;height:36px;border-radius:50%;border:2px solid #b8bdd6;background:#fff;cursor:pointer;margin-top:2px;font-weight:900;color:#fff}
+.st.doing{border-color:var(--sun2);background:conic-gradient(var(--sun2) 0 50%,#fff 50% 100%)}
+.st.done{border-color:var(--ok);background:var(--ok)}
+.body{cursor:pointer}
+.ttl{font-weight:700}
+.done .ttl{text-decoration:line-through;color:var(--sub)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--sub);margin-top:2px}
+.area{background:var(--panel);border-radius:6px;padding:0 8px;color:var(--navy)}
+.note{font-size:14px;color:var(--sub);margin-top:2px}
+.due{font-size:14px;white-space:nowrap;text-align:right;padding-top:6px}
+.due.late{color:var(--sun3);font-weight:700}
+.due.soon{color:var(--sun2);font-weight:700}
+.empty{color:var(--sub);padding:12px 0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--panel);border-radius:12px;padding:10px;min-height:160px}
+.day.now{outline:2px solid var(--sun2)}
+.day h3{margin:0 0 8px;font-size:15px}
+.ev{background:#fff;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:13px;border-left:4px solid var(--navy)}
+.ev b{display:block;font-size:12px;color:var(--sub);font-weight:400}
+.ev.warn{border-color:var(--sun2)}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{color:var(--sub);font-weight:400}
+.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px}
+.tag.ok{background:#e3f4ec;color:var(--ok)}.tag.warn{background:#fff0e0;color:#b35a00}.tag.off{background:#eee;color:#777}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.lk{background:var(--panel);border-radius:12px;padding:14px}
+.lk h3{margin:0 0 8px;font-size:16px}
+.lk ul{margin:0;padding:0;list-style:none}
+.lk li{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0}
+.lk a{color:var(--navy);font-weight:700}
+.x{border:0;background:none;color:var(--sub);cursor:pointer;min-width:32px;min-height:32px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,26,58,.45)}
+dialog h3{margin:0 0 12px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+dialog input,dialog select,dialog textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;min-height:44px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts{display:flex;gap:8px;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <h1><small>有限会社MARUTA ・ cafe malta</small>業務ハブ</h1>
+  <div class="today" id="today"></div>
+ </div>
+ <div class="kpis" id="kpis"></div>
+</header>
+<nav role="tablist">
+ <button role="tab" data-tab="tasks" aria-selected="true">やること</button>
+ <button role="tab" data-tab="autos" aria-selected="false">自動で動いているもの</button>
+ <button role="tab" data-tab="links" aria-selected="false">資料</button>
+</nav>
+<main>
+ <section id="tasks">
+  <div class="bar">
+   <input type="search" id="q" placeholder="さがす（例：カニ、JFS）">
+   <div class="seg" id="mode"><button data-m="due" aria-pressed="true">期限順</button><button data-m="area" aria-pressed="false">部門別</button></div>
+   <button class="btn" id="showDone">完了も表示</button>
+   <button class="btn" id="undo" disabled>元に戻す</button>
+   <button class="btn main" id="add">＋ やることを追加</button>
+  </div>
+  <div class="chips" id="areas"></div>
+  <div id="taskList"></div>
+ </section>
+ <section id="autos" hidden>
+  <p style="color:var(--sub);margin-top:0">Claudeの定期実行タスクです。止めたい・まとめたいものはClaudeに伝えてください。</p>
+  <div class="week" id="week"></div>
+  <table><thead><tr><th>名前</th><th>いつ</th><th>部門</th><th>状態</th></tr></thead><tbody id="autoRows"></tbody></table>
+ </section>
+ <section id="links" hidden>
+  <div class="bar"><button class="btn main" id="addLink">＋ 資料を追加</button></div>
+  <div class="links" id="linkGrid"></div>
+ </section>
+</main>
+
+<dialog id="dlg">
+ <form id="form" method="dialog">
+  <h3 id="dlgTitle">やること</h3>
+  <label for="f_title">内容</label><input id="f_title" required>
+  <div class="grid2">
+   <div><label for="f_area">部門</label><select id="f_area"></select></div>
+   <div><label for="f_owner">担当</label><input id="f_owner" list="owners"></div>
+   <div><label for="f_due">期限</label><input id="f_due" type="date"></div>
+   <div><label for="f_status">状態</label><select id="f_status"><option value="todo">未着手</option><option value="doing">進行中</option><option value="done">完了</option></select></div>
+  </div>
+  <label for="f_note">メモ</label><textarea id="f_note" rows="3"></textarea>
+  <datalist id="owners"></datalist>
+  <div class="acts">
+   <button type="button" class="btn danger" id="del">削除</button>
+   <span><button type="button" class="btn" id="cancel">やめる</button> <button class="btn main" id="ok">保存</button></span>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="ldlg">
+ <form id="lform" method="dialog">
+  <h3>資料を追加</h3>
+  <label for="l_title">名前</label><input id="l_title" required>
+  <label for="l_url">リンク（https://〜）</label><input id="l_url" type="url" required>
+  <label for="l_area">部門</label><select id="l_area"></select>
+  <div class="acts"><span></span><span><button type="button" class="btn" id="lcancel">やめる</button> <button class="btn main">追加</button></span></div>
+ </form>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOW=['月','火','水','木','金','土','日'];
+const ST={todo:'未着手',doing:'進行中',done:'完了'};
+let D={areas:[],tasks:[],autos:[],links:[]},hist=[],area='すべて',mode='due',showDone=false,editId=null;
+
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const now=new Date(),TODAY=ymd(now);
+const diff=s=>Math.round((parse(s)-parse(TODAY))/864e5);
+const fmt=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}（${DOW[(d.getDay()+6)%7]}）`};
+const endWeek=(()=>{const d=new Date(now);d.setDate(d.getDate()+(7-((d.getDay()+6)%7)-1));return ymd(d)})();
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
+async function load(){const r=await fetch('/api/data',{cache:'no-store'});D=await r.json();render()}
+async function save(msg){
+ try{const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)});
+  if(!r.ok)throw new Error((await r.json()).error);toast(msg||'保存しました')}
+ catch(e){toast('保存できませんでした：'+e.message)}
+}
+function change(fn,msg){hist.push(JSON.stringify(D));if(hist.length>30)hist.shift();fn();render();save(msg)}
+
+function bucket(t){
+ if(t.status==='done')return '完了';
+ if(!t.due)return '期限なし';
+ if(t.due<TODAY)return '期限切れ';
+ if(t.due<=endWeek)return '今週';
+ return '来週以降';
+}
+function visible(){
+ const q=$('#q').value.trim().toLowerCase();
+ return D.tasks.filter(t=>(showDone||t.status!=='done')&&(area==='すべて'||t.area===area)&&(!q||[t.title,t.owner,t.note,t.area].join(' ').toLowerCase().includes(q)));
+}
+function rowHTML(t){
+ let dcls='',dtxt='期限なし';
+ if(t.due){const n=diff(t.due);dtxt=fmt(t.due)+(t.status==='done'?'':n<0?`<br>${-n}日過ぎ`:n===0?'<br>今日':n<=3?`<br>あと${n}日`:'');dcls=t.status==='done'?'':n<0?'late':n<=3?'soon':''}
+ return `<div class="row ${t.status}" data-id="${esc(t.id)}">
+  <button class="st ${t.status}" data-act="st" aria-label="状態：${ST[t.status]}（押すと次へ）" title="${ST[t.status]}">${t.status==='done'?'✓':''}</button>
+  <div class="body" data-act="edit"><div class="ttl">${esc(t.title)}</div>
+   <div class="meta"><span class="area">${esc(t.area)}</span>${t.owner?`<span>担当 ${esc(t.owner)}</span>`:''}<span>${ST[t.status]}</span></div>
+   ${t.note?`<div class="note">${esc(t.note)}</div>`:''}</div>
+  <div class="due ${dcls}">${dtxt}</div></div>`;
+}
+function renderTasks(){
+ const ts=visible().sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:0);
+ let groups;
+ if(mode==='due'){const order=['期限切れ','今週','来週以降','期限なし','完了'];groups=order.map(k=>[k,ts.filter(t=>bucket(t)===k)])}
+ else groups=D.areas.map(a=>[a,ts.filter(t=>t.area===a)]);
+ const html=groups.filter(([,l])=>l.length).map(([k,l])=>`<h2 class="${k==='期限切れ'?'late':''}">${esc(k)} <em>${l.length}件</em></h2><div class="list">${l.map(rowHTML).join('')}</div>`).join('');
+ $('#taskList').innerHTML=html||'<p class="empty">該当するやることはありません。</p>';
+ $('#areas').innerHTML=['すべて',...D.areas].map(a=>{const n=D.tasks.filter(t=>t.status!=='done'&&(a==='すべて'||t.area===a)).length;return `<button class="chip" data-a="${esc(a)}" aria-pressed="${a===area}">${esc(a)} ${n}</button>`}).join('');
+ $('#showDone').textContent=showDone?'完了を隠す':'完了も表示';
+ $('#undo').disabled=!hist.length;
+}
+function renderKpis(){
+ const open=D.tasks.filter(t=>t.status!=='done');
+ const late=open.filter(t=>t.due&&t.due<TODAY).length;
+ const week=open.filter(t=>t.due&&t.due>=TODAY&&t.due<=endWeek).length;
+ const doing=open.filter(t=>t.status==='doing').length;
+ const run=D.autos.filter(a=>a.status!=='停止中').length;
+ $('#kpis').innerHTML=[['late',late,'期限切れ',late>0],['week',week,'今週が期限',false],['doing',doing,'進行中',false],['autos',run,'自動で動いているもの',false]]
+  .map(([k,n,l,h])=>`<button class="kpi ${h?'hot':''}" data-k="${k}"><b>${n}</b><span>${l}</span></button>`).join('');
+}
+function renderAutos(){
+ const td=(now.getDay()+6)%7;
+ $('#week').innerHTML=DOW.map((d,i)=>{
+  const ev=D.autos.flatMap(a=>(a.days||[]).includes(i)&&a.status!=='停止中'?(a.times||[]).map(t=>({t,a})):[]).sort((x,y)=>x.t<y.t?-1:1);
+  const cut=ev.filter(e=>!(e.a.name==='Heartbeat'&&e.t!=='08:00'));
+  return `<div class="day ${i===td?'now':''}"><h3>${d}曜${i===td?'（今日）':''}</h3>${cut.map(e=>`<div class="ev ${e.a.status!=='動作中'?'warn':''}"><b>${esc(e.t)}</b>${esc(e.a.name)}${e.a.name==='Heartbeat'?'（ほか4回）':''}</div>`).join('')}</div>`}).join('');
+ const cls={動作中:'ok',要確認:'warn',停止中:'off'};
+ $('#autoRows').innerHTML=D.autos.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.when)}</td><td>${esc(a.area)}</td><td><span class="tag ${cls[a.status]||'warn'}">${esc(a.status)}</span></td></tr>`).join('');
+}
+function renderLinks(){
+ $('#linkGrid').innerHTML=D.areas.map(a=>{const l=D.links.map((x,i)=>[x,i]).filter(([x])=>x.area===a);if(!l.length)return '';
+  return `<div class="lk"><h3>${esc(a)}</h3><ul>${l.map(([x,i])=>`<li>${/^https?:\/\//.test(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}<button class="x" data-li="${i}" aria-label="${esc(x.title)}を一覧から外す">×</button></li>`).join('')}</ul></div>`}).join('');
+}
+function render(){renderKpis();renderTasks();renderAutos();renderLinks()}
+
+function tab(name){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));['tasks','autos','links'].forEach(s=>$('#'+s).hidden=s!==name)}
+function openTask(t){
+ editId=t?t.id:null;$('#dlgTitle').textContent=t?'やることを編集':'やることを追加';
+ $('#f_area').innerHTML=D.areas.map(a=>`<option>${esc(a)}</option>`).join('');
+ $('#owners').innerHTML=[...new Set(D.tasks.map(x=>x.owner).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join('');
+ $('#f_title').value=t?.title||'';$('#f_area').value=t?.area||(area!=='すべて'?area:D.areas[0]);$('#f_owner').value=t?.owner||'';
+ $('#f_due').value=t?.due||'';$('#f_status').value=t?.status||'todo';$('#f_note').value=t?.note||'';
+ $('#del').hidden=!t;$('#dlg').showModal();$('#f_title').focus();
+}
+
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.tab)});
+$('#kpis').addEventListener('click',e=>{const b=e.target.closest('.kpi');if(!b)return;const k=b.dataset.k;
+ if(k==='autos')return tab('autos');tab('tasks');area='すべて';mode='due';$('#q').value='';
+ document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='due'));renderTasks()});
+$('#q').addEventListener('input',renderTasks);
+$('#mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderTasks()});
+$('#areas').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){area=b.dataset.a;renderTasks()}});
+$('#showDone').addEventListener('click',()=>{showDone=!showDone;renderTasks()});
+$('#undo').addEventListener('click',()=>{if(!hist.length)return;D=JSON.parse(hist.pop());render();save('元に戻しました')});
+$('#add').addEventListener('click',()=>openTask(null));
+$('#taskList').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const t=D.tasks.find(x=>x.id===r.dataset.id);const act=e.target.closest('[data-act]')?.dataset.act;
+ if(act==='st'){const nx={todo:'doing',doing:'done',done:'todo'}[t.status];change(()=>t.status=nx,`「${ST[nx]}」にしました`)}
+ else if(act==='edit')openTask(t)});
+$('#cancel').addEventListener('click',()=>$('#dlg').close());
+$('#form').addEventListener('submit',e=>{e.preventDefault();const v={title:$('#f_title').value.trim(),area:$('#f_area').value,owner:$('#f_owner').value.trim(),due:$('#f_due').value,status:$('#f_status').value,note:$('#f_note').value.trim()};
+ if(!v.title)return;$('#dlg').close();
+ change(()=>{if(editId)Object.assign(D.tasks.find(x=>x.id===editId),v);else D.tasks.push({id:'t'+Date.now(),...v})},editId?'更新しました':'追加しました')});
+$('#del').addEventListener('click',()=>{$('#dlg').close();change(()=>D.tasks=D.tasks.filter(x=>x.id!==editId),'削除しました（元に戻せます）')});
+$('#addLink').addEventListener('click',()=>{$('#l_area').innerHTML=D.areas.map(a=>`<option>${esc(a)}</option>`).join('');$('#lform').reset();$('#ldlg').showModal()});
+$('#lcancel').addEventListener('click',()=>$('#ldlg').close());
+$('#lform').addEventListener('submit',e=>{e.preventDefault();const u=$('#l_url').value.trim();if(!/^https?:\/\//.test(u))return;$('#ldlg').close();
+ change(()=>D.links.push({title:$('#l_title').value.trim(),url:u,area:$('#l_area').value}),'資料を追加しました')});
+$('#linkGrid').addEventListener('click',e=>{const b=e.target.closest('[data-li]');if(b)change(()=>D.links.splice(+b.dataset.li,1),'外しました（元に戻せます）')});
+$('#today').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${DOW[(now.getDay()+6)%7]}）`;
+load().catch(()=>{$('#taskList').innerHTML='<p class="empty">データを読めませんでした。hub.py が動いているか確認してください。</p>'});
+}
+</script>
+</body>
+</html>

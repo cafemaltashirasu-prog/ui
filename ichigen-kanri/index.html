@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARUTA 一元管理</title>
+<meta name="claude:search" content="A single management system for a seafood processor: a dashboard of stock, production yield, shipments and cash, plus screens for lot inventory, production records, shipping with variable-weight pricing, a 90-day cash forecast, lot traceability and masters. Navy header with orange sunrise accents, tables and simple bar charts. Also known as an ERP, production management or inventory control system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1430);--ink:light-dark(#141a3a,#eef0fa);--sub:light-dark(#596080,#a9aecb);--line:light-dark(#e3e5ef,#2a3366);--panel:light-dark(#f4f5fa,#151d44);--navy:#1c2559;--bar:light-dark(#2a3577,#8f9be0);--sun1:#f7c300;--sun2:#ef7d1a;--sun3:#e2481c;--warn:light-dark(#b34a00,#ffb070);--warnbg:light-dark(#fff1e3,#3a2410);--ok:light-dark(#1f7a50,#6fd3a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff;padding:14px max(4vw,16px) 0}
+.hd{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:26px;font-weight:900;line-height:1.1}
+h1 small{display:block;font-size:13px;color:var(--sun1);font-weight:400;margin-bottom:4px}
+#sync{font-size:13px;color:#c9cde6}
+nav{max-width:1240px;margin:10px auto 0;display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#c9cde6;text-decoration:none;padding:10px 14px;min-height:44px;border-radius:10px 10px 0 0;font-weight:700}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 64px}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 6px;font-weight:900}
+h3{font-size:18px;margin:28px 0 10px}
+.lead{color:var(--sub);margin:0 0 18px;max-width:60em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--panel);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:28px;line-height:1.15;font-weight:900}
+.kpi span{font-size:14px;color:var(--sub)}
+.kpi.hot{background:linear-gradient(90deg,var(--sun2),var(--sun3));color:#fff}.kpi.hot span{color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.br i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--bar);min-width:2px}
+.br.hot i{background:var(--sun3)}
+.br em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.alerts{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.alerts li{background:var(--warnbg);color:var(--ink);border-radius:10px;padding:10px 14px}
+.alerts li b{color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.bar input[type=search]{flex:1 1 220px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;background:var(--panel)}
+.btn.main{background:var(--sun2);color:#fff}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn.danger{background:#fde8e3;color:#a3301a}
+:focus-visible{outline:3px solid var(--sun1);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+th{color:var(--sub);font-weight:400;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.old td:first-child{box-shadow:inset 4px 0 var(--sun3)}
+.tag{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;background:var(--panel);color:var(--sub);white-space:nowrap}
+.tag.w{background:var(--warnbg);color:var(--warn)}
+.tag.ok{color:var(--ok)}
+.muted{color:var(--sub);font-size:13px}
+.empty{color:var(--sub);padding:14px 0}
+dialog{border:0;border-radius:16px;padding:20px;width:min(640px,96vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(13,20,48,.5)}
+dialog h3{margin:0 0 10px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.fg .w2{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 3px}
+dialog input,dialog select,dialog textarea,.inp{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;min-height:44px;background:var(--bg)}
+.calc{background:var(--panel);border-radius:10px;padding:10px 14px;margin-top:12px;font-weight:700}
+.acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px}
+.rawrow{display:grid;grid-template-columns:minmax(0,1fr) 7em 44px;gap:6px;margin-bottom:6px}
+#chart{position:relative}
+#chart svg{display:block;width:100%;height:260px}
+#tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;opacity:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.trace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tc{background:var(--panel);border-radius:12px;padding:12px}
+.tc h4{margin:0 0 8px}
+.tc p{margin:4px 0;font-size:14px}
+@media(max-width:760px){.two,.trace{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:minmax(0,1fr)}.br{grid-template-columns:7em minmax(0,1fr) 5.5em}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="hd"><h1><small>有限会社MARUTA ・ 水産加工</small>一元管理</h1><span id="sync">データを読み込み中…</span></div>
+ <nav id="nav">
+  <a href="#home">ダッシュボード</a><a href="#stock">在庫</a><a href="#make">製造</a><a href="#ship">出荷・売上</a><a href="#money">お金</a><a href="#trace">トレース</a><a href="#master">マスタ</a>
+ </nav>
+</header>
+<main id="view"><p class="empty">読み込み中…</p></main>
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=(v,d=0)=>(+v||0).toLocaleString('ja-JP',{maximumFractionDigits:d,minimumFractionDigits:0});
+const Y=v=>'¥'+N(Math.round(+v||0));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const TODAY=ymd(new Date());
+const days=(a,b=TODAY)=>Math.round((pd(b)-pd(a))/864e5);
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const md=s=>s?`${pd(s).getMonth()+1}/${pd(s).getDate()}`:'';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const COLS=['lots','moves','prod','sales','cash','items','partners','cfg'];
+const S=Object.fromEntries(COLS.map(c=>[c,{}]));
+const loaded=new Set();
+let db=null,cat='すべて',showZero=false,groupBy=false,q='';
+const CATS=[['しらす・ちりめん',/しらす|シラス|ちりめん/],['からすみ',/からすみ|カラスミ|ボラ子/],['メヒカリ',/メヒカリ|めひかり|目光/],['カレイ・ヒラメ',/カレイ|ヒラメ/],['ホッケ',/ホッケ|ほっけ/],['鮭・鱈',/鮭|鱈|タラ/],['ブリ',/ブリ|ぶり/],['赤貝・ほや・いか',/赤貝|ほや|いか|イカ|タコ/]];
+const catOf=n=>{const it=itemBy(n);if(it&&it.cat)return it.cat;for(const [c,r] of CATS)if(r.test(n))return c;return 'その他'};
+const itemBy=n=>Object.values(S.items).find(i=>i.name===n);
+const costOf=l=>num(itemBy(l.item)?.cost);
+const lots=()=>Object.values(S.lots);
+const live=()=>lots().filter(l=>num(l.kg)>0.0001);
+const ageBucket=a=>a>365?'1年超':a>180?'半年〜1年':a>90?'3〜6か月':'3か月以内';
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+async function put(col,obj){if(!db)throw new Error('保存先に接続できません');S[col][obj.id]=obj;await db.doc(col+'/'+obj.id).set(obj)}
+async function del(col,id){if(!db)throw new Error('保存先に接続できません');delete S[col][id];await db.doc(col+'/'+id).delete()}
+
+/* 締め日・サイトから入金/支払予定日を出す */
+function dueFrom(date,p){
+ const close=num(p?.close)||31,mon=num(p?.month)||1,day=num(p?.day)||31;
+ const d=pd(date);let y=d.getFullYear(),m=d.getMonth();
+ const last=(y,m)=>new Date(y,m+1,0).getDate();
+ if(d.getDate()>Math.min(close,last(y,m)))m++;
+ m+=mon;const yy=y+Math.floor(m/12),mm=((m%12)+12)%12;
+ return ymd(new Date(yy,mm,Math.min(day,last(yy,mm))));
+}
+
+/* ---------- 画面 ---------- */
+const V={};
+V.home=()=>{
+ const L=live(),kg=L.reduce((a,l)=>a+num(l.kg),0),cs=L.reduce((a,l)=>a+num(l.cases),0);
+ const val=L.reduce((a,l)=>a+num(l.kg)*costOf(l),0),priced=L.filter(l=>costOf(l)>0).reduce((a,l)=>a+num(l.kg),0);
+ const old=L.filter(l=>days(l.inDate)>365),oldKg=old.reduce((a,l)=>a+num(l.kg),0);
+ const mon=TODAY.slice(0,7),sales=Object.values(S.sales).filter(s=>String(s.date).startsWith(mon));
+ const sAmt=sales.reduce((a,s)=>a+num(s.amount),0);
+ const P=Object.values(S.prod).filter(p=>String(p.date).startsWith(mon));
+ const pin=P.reduce((a,p)=>a+num(p.inKg),0),pout=P.reduce((a,p)=>a+num(p.outKg),0);
+ const fc=forecast(),low=fc.pts.length?fc.pts.reduce((a,p)=>p.v<a.v?p:a):null;
+ const byCat={};L.forEach(l=>{const c=catOf(l.item);byCat[c]=(byCat[c]||0)+num(l.kg)});
+ const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cats.map(c=>c[1]));
+ const ages=['3か月以内','3〜6か月','半年〜1年','1年超'].map(b=>[b,L.filter(l=>ageBucket(days(l.inDate))===b).reduce((a,l)=>a+num(l.kg),0)]);
+ const amx=Math.max(1,...ages.map(a=>a[1]));
+ const al=[];
+ if(old.length)al.push(`<b>入庫から1年を超えた在庫が${old.length}ロット・${N(oldKg,1)}kg</b>あります。品質確認と、値引きしてでも売るかの判断を。`);
+ const exp=L.filter(l=>l.best&&days(TODAY,l.best)<=90);
+ if(exp.length)al.push(`<b>賞味期限まで90日以内のロットが${exp.length}件</b>あります。`);
+ const soon=dueList().filter(x=>!x.done&&x.date<=addD(TODAY,7));
+ if(soon.length)al.push(`<b>7日以内の入出金予定が${soon.length}件</b>（${soon.slice(0,3).map(x=>esc(x.who)+' '+Y(x.amt)).join('、')}${soon.length>3?' ほか':''}）`);
+ const noPrice=[...new Set(L.filter(l=>!costOf(l)).map(l=>l.item))].length;
+ if(noPrice)al.push(`<b>評価単価が未設定の品目が${noPrice}件</b>あり、在庫金額に入っていません。「マスタ」で1kgあたりの原価を入れてください。`);
+ if(S.cfg.main?.cash==null||S.cfg.main?.cash==='')al.push('<b>現預金残高が未入力</b>です。「お金」で入れると、資金の見通しが出ます。');
+ return `<h2>在庫 ${N(kg)}kg、そのうち${kg?Math.round(oldKg/kg*100):0}%が入庫から1年超</h2>
+ <p class="lead">倉庫W02の在庫明細（${esc(S.cfg.main?.stockAsOf||'')}時点）を起点に、入庫・製造・出荷を記録するたびに数字が動きます。</p>
+ <div class="kpis">
+  <div class="kpi"><b>${N(kg)}kg</b><span>在庫 ${N(cs)}ケース・${L.length}ロット</span></div>
+  <div class="kpi"><b>${val?Y(val):'—'}</b><span>在庫金額（単価設定済 ${kg?Math.round(priced/kg*100):0}%分）</span></div>
+  <div class="kpi ${oldKg?'hot':''}"><b>${N(oldKg)}kg</b><span>1年超の滞留在庫</span></div>
+  <div class="kpi"><b>${Y(sAmt)}</b><span>今月の出荷額（${sales.length}件）</span></div>
+  <div class="kpi"><b>${pin?N(pout/pin*100,1)+'%':'—'}</b><span>今月の歩留まり（${P.length}回）</span></div>
+  <div class="kpi ${low&&low.v<0?'hot':''}"><b>${low?Y(low.v):'—'}</b><span>${low?`90日間の最低残高（${md(low.d)}）`:'資金見通し：残高未入力'}</span></div>
+ </div>
+ ${al.length?`<h3>いま手を打つこと</h3><ul class="alerts">${al.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}
+ <div class="two">
+  <div><h3>分類別の在庫（kg）</h3><div class="bars">${cats.map(([c,v])=>`<div class="br" title="${esc(c)} ${N(v,1)}kg"><span>${esc(c)}</span><i style="width:${v/mx*100}%"></i><em>${N(v)}kg</em></div>`).join('')}</div></div>
+  <div><h3>入庫からの経過（kg）</h3><div class="bars">${ages.map(([b,v])=>`<div class="br ${b==='1年超'?'hot':''}" title="${b} ${N(v,1)}kg"><span>${b}</span><i style="width:${v/amx*100}%"></i><em>${N(v)}kg</em></div>`).join('')}</div>
+  <p class="muted">古いものから出す（先入れ先出し）と、この右端が縮みます。</p></div>
+ </div>`;
+};
+
+V.stock=()=>{
+ const all=showZero?lots():live();
+ const counts={};all.forEach(l=>{const c=catOf(l.item);counts[c]=(counts[c]||0)+1});
+ let L=all.filter(l=>(cat==='すべて'||catOf(l.item)===cat)&&(!q||[l.item,l.spec,l.lotNo,l.pack,l.note].join(' ').toLowerCase().includes(q)));
+ L.sort((a,b)=>a.inDate<b.inDate?-1:a.inDate>b.inDate?1:0);
+ const kg=L.reduce((a,l)=>a+num(l.kg),0);
+ let body;
+ if(groupBy){
+  const g={};L.forEach(l=>{const k=l.item;(g[k]=g[k]||{n:0,kg:0,cs:0,old:l.inDate,val:0}),g[k].n++,g[k].kg+=num(l.kg),g[k].cs+=num(l.cases),g[k].val+=num(l.kg)*costOf(l)});
+  body=`<div class="scroll"><table class="stack"><thead><tr><th>品名</th><th>分類</th><th class="n">ロット</th><th class="n">ケース</th><th class="n">kg</th><th class="n">金額</th><th>一番古い入庫</th></tr></thead><tbody>${Object.entries(g).sort((a,b)=>b[1].kg-a[1].kg).map(([k,v])=>`<tr class="${days(v.old)>365?'old':''}"><td>${esc(k)}</td><td>${esc(catOf(k))}</td><td class="n">${v.n}</td><td class="n">${N(v.cs,1)}</td><td class="n">${N(v.kg,1)}</td><td class="n">${v.val?Y(v.val):'—'}</td><td>${esc(v.old)}（${N(days(v.old))}日）</td></tr>`).join('')}</tbody></table></div>`;
+ }else body=`<div class="scroll"><table class="stack"><thead><tr><th>ロット</th><th>品名・規格</th><th>入庫日</th><th class="n">ケース</th><th class="n">kg</th><th class="n">金額</th><th>賞味期限</th><th></th></tr></thead><tbody>${L.map(l=>{const a=days(l.inDate),c=costOf(l);return `<tr class="${a>365?'old':''}"><td>${esc(l.lotNo)}<br><span class="tag">${esc(l.wh||'')}</span> <span class="tag">${esc(l.kind||'')}</span></td><td><b>${esc(l.item)}</b><br><span class="muted">${esc(l.spec)} ／ ${esc(l.pack)}</span></td><td>${esc(l.inDate)}<br><span class="${a>365?'tag w':'muted'}">${N(a)}日</span></td><td class="n">${N(l.cases,1)}<span class="muted"> / ${N(l.inCases,1)}</span></td><td class="n">${N(l.kg,2)}</td><td class="n">${c?Y(num(l.kg)*c):'—'}</td><td>${l.best?esc(l.best)+(days(TODAY,l.best)<=90?' <span class="tag w">近い</span>':''):''}</td><td><button class="btn sm" data-out="${esc(l.id)}">出荷</button> <button class="btn sm" data-adj="${esc(l.id)}">調整</button></td></tr>`}).join('')}</tbody></table></div>`;
+ return `<h2>在庫 ${L.length}ロット・${N(kg,1)}kg</h2>
+ <p class="lead">入庫日の古い順（先入れ先出しの順）に並んでいます。左に橙の線があるのは入庫から1年を超えたロットです。</p>
+ <div class="bar"><input type="search" id="q" placeholder="品名・ロット・規格でさがす" value="${esc(q)}"><button class="btn" id="grp">${groupBy?'ロットごとに見る':'品目ごとに集計'}</button><button class="btn" id="zero">${showZero?'残0を隠す':'残0も表示'}</button><button class="btn main" id="newLot">＋ 入庫</button></div>
+ <div class="chips">${['すべて',...CATS.map(c=>c[0]),'その他'].filter(c=>c==='すべて'||counts[c]).map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c)} ${c==='すべて'?all.length:counts[c]}</button>`).join('')}</div>
+ ${L.length?body:'<p class="empty">該当する在庫はありません。</p>'}`;
+};
+
+V.make=()=>{
+ const P=Object.values(S.prod).sort((a,b)=>a.date<b.date?1:-1);
+ const by={};P.forEach(p=>{const k=p.product;(by[k]=by[k]||{i:0,o:0,h:0,n:0}),by[k].i+=num(p.inKg),by[k].o+=num(p.outKg),by[k].h+=num(p.workers)*num(p.hours),by[k].n++});
+ return `<h2>製造の記録と歩留まり</h2>
+ <p class="lead">原料ロットを選んで出来高を入れると、原料在庫が減り、製品が新しいロット番号で在庫に入ります。原料から製品まで後でたどれます（トレース）。</p>
+ <div class="bar"><button class="btn main" id="newProd">＋ 製造を記録</button></div>
+ ${Object.keys(by).length?`<h3>製品ごとの平均</h3><div class="scroll"><table class="stack"><thead><tr><th>製品</th><th class="n">回数</th><th class="n">原料kg</th><th class="n">出来高kg</th><th class="n">歩留まり</th><th class="n">1人時あたり</th></tr></thead><tbody>${Object.entries(by).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${N(v.i,1)}</td><td class="n">${N(v.o,1)}</td><td class="n">${v.i?N(v.o/v.i*100,1)+'%':'—'}</td><td class="n">${v.h?N(v.o/v.h,1)+'kg':'—'}</td></tr>`).join('')}</tbody></table></div>`:''}
+ <h3>製造の履歴</h3>
+ ${P.length?`<div class="scroll"><table class="stack"><thead><tr><th>日付</th><th>製品</th><th>原料ロット</th><th class="n">原料kg</th><th class="n">出来高kg</th><th class="n">歩留まり</th><th>製品ロット</th><th></th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.product)}</td><td>${(p.inputs||[]).map(i=>esc(i.lotNo)).join('<br>')}</td><td class="n">${N(p.inKg,1)}</td><td class="n">${N(p.outKg,1)}</td><td class="n">${p.inKg?N(p.outKg/p.inKg*100,1)+'%':'—'}</td><td>${esc(p.newLotNo)}</td><td><button class="btn sm danger" data-delprod="${esc(p.id)}">取消</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">まだ記録がありません。最初の製造を「＋ 製造を記録」から入れてください。</p>'}`;
+};
+
+V.ship=()=>{
+ const A=Object.values(S.sales).sort((a,b)=>a.date<b.date?1:-1);
+ const mon=TODAY.slice(0,7),months=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push(ymd(d).slice(0,7))}
+ const mv=months.map(m=>[m,A.filter(s=>String(s.date).startsWith(m)).reduce((a,s)=>a+num(s.amount),0)]),mmx=Math.max(1,...mv.map(x=>x[1]));
+ const byP={};A.filter(s=>String(s.date).startsWith(mon)).forEach(s=>byP[s.partner]=(byP[s.partner]||0)+num(s.amount));
+ return `<h2>出荷・売上</h2>
+ <p class="lead">出荷を記録すると在庫が減り、取引先の締め日から入金予定日が自動で入ります。重さで値段が決まる品（不定貫）は、実際のkgと「kg単価」で計算できます。</p>
+ <div class="bar"><button class="btn main" id="newSale">＋ 出荷を記録</button></div>
+ <div class="two"><div><h3>月別の出荷額</h3><div class="bars">${mv.map(([m,v])=>`<div class="br" title="${m} ${Y(v)}"><span>${+m.slice(5)}月</span><i style="width:${v/mmx*100}%"></i><em>${Y(v)}</em></div>`).join('')}</div></div>
+ <div><h3>今月の取引先別</h3>${Object.keys(byP).length?`<div class="bars">${Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div class="br"><span>${esc(p)}</span><i style="width:${v/Math.max(...Object.values(byP))*100}%"></i><em>${Y(v)}</em></div>`).join('')}</div>`:'<p class="empty">今月の出荷はまだありません。</p>'}</div></div>
+ <h3>出荷の履歴</h3>
+ ${A.length?`<div class="scroll"><table class="stack"><thead><tr><th>日付</th><th>取引先</th><th>品名・ロット</th><th class="n">ケース</th><th class="n">kg</th><th class="n">単価</th><th class="n">金額</th><th>入金予定</th><th></th></tr></thead><tbody>${A.map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.partner)}</td><td>${esc(s.item)}<br><span class="muted">${esc(s.lotNo)}</span></td><td class="n">${N(s.cases,1)}</td><td class="n">${N(s.kg,2)}</td><td class="n">${Y(s.price)}/${s.unit==='case'?'ケース':'kg'}</td><td class="n">${Y(s.amount)}</td><td>${esc(s.due)} ${s.paid?'<span class="tag ok">入金済</span>':''}</td><td><button class="btn sm" data-paid="${esc(s.id)}">${s.paid?'未入金に戻す':'入金済にする'}</button> <button class="btn sm danger" data-delsale="${esc(s.id)}">取消</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">まだ出荷の記録がありません。</p>'}`;
+};
+
+function dueList(){
+ const a=Object.values(S.sales).map(s=>({id:s.id,kind:'sale',date:s.due,who:s.partner,what:s.item,amt:num(s.amount),sign:1,done:!!s.paid}));
+ const b=Object.values(S.cash).map(c=>({id:c.id,kind:'cash',date:c.date,who:c.who,what:c.what,amt:num(c.amount),sign:c.type==='in'?1:-1,done:!!c.done}));
+ return [...a,...b].filter(x=>x.date).sort((x,y)=>x.date<y.date?-1:1);
+}
+function forecast(){
+ const c=S.cfg.main;if(!c||c.cash===''||c.cash==null)return {pts:[]};
+ let v=num(c.cash);const start=c.cashDate||TODAY,end=addD(TODAY,90),L=dueList().filter(x=>!x.done&&x.date>start);
+ const pts=[];let d=start>TODAY?start:TODAY;
+ L.filter(x=>x.date<=d).forEach(x=>v+=x.sign*x.amt);
+ pts.push({d,v});
+ while(d<end){d=addD(d,1);L.filter(x=>x.date===d).forEach(x=>v+=x.sign*x.amt);pts.push({d,v})}
+ return {pts};
+}
+V.money=()=>{
+ const c=S.cfg.main||{},L=dueList(),open=L.filter(x=>!x.done&&x.date<=addD(TODAY,90));
+ const inS=open.filter(x=>x.sign>0).reduce((a,x)=>a+x.amt,0),outS=open.filter(x=>x.sign<0).reduce((a,x)=>a+x.amt,0);
+ const fc=forecast(),low=fc.pts.length?fc.pts.reduce((a,p)=>p.v<a.v?p:a):null;
+ return `<h2>${low?`90日間の資金の最低点は ${md(low.d)} の ${Y(low.v)}`:'お金の予定と資金の見通し'}</h2>
+ <p class="lead">現預金の残高に、出荷から自動で入る入金予定と、手で入れる支払予定を足し引きして、90日先までの残高を出します。</p>
+ <div class="kpis">
+  <div class="kpi"><b>${c.cash!==''&&c.cash!=null?Y(c.cash):'未入力'}</b><span>現預金（${esc(c.cashDate||'基準日なし')}）</span></div>
+  <div class="kpi"><b>${Y(inS)}</b><span>90日以内の入金予定</span></div>
+  <div class="kpi"><b>${Y(outS)}</b><span>90日以内の支払予定</span></div>
+ </div>
+ <div class="bar"><button class="btn main" id="setCash">現預金残高を入力</button><button class="btn" id="newOut">＋ 支払予定</button><button class="btn" id="newIn">＋ 入金予定</button><button class="btn" id="csv">CSVを貼り付けて取り込む</button></div>
+ ${fc.pts.length?`<h3>残高の見通し（90日）</h3><div id="chart"><svg id="svg" role="img" aria-label="90日間の資金残高の見通し"></svg><div id="tip"></div></div>`:''}
+ <h3>入出金の予定</h3>
+ ${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>日付</th><th>区分</th><th>相手</th><th>内容</th><th class="n">金額</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.date)}${!x.done&&x.date<TODAY?' <span class="tag w">過ぎています</span>':''}</td><td><span class="tag ${x.sign>0?'ok':'w'}">${x.sign>0?'入金':'支払'}</span>${x.done?' <span class="tag">済</span>':''}</td><td>${esc(x.who)}</td><td>${esc(x.what)}</td><td class="n">${x.sign>0?'':'−'}${Y(x.amt)}</td><td>${x.kind==='cash'?`<button class="btn sm" data-done="${esc(x.id)}">${x.done?'未に戻す':'済にする'}</button> <button class="btn sm danger" data-delcash="${esc(x.id)}">削除</button>`:`<button class="btn sm" data-paid="${esc(x.id)}">${x.done?'未入金に戻す':'入金済にする'}</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">予定はまだありません。</p>'}`;
+};
+function drawChart(){
+ const svg=$('#svg');if(!svg)return;const pts=forecast().pts;if(!pts.length)return;
+ const W=svg.clientWidth||600,H=260,m={l:70,r:12,t:12,b:28};
+ const vs=pts.map(p=>p.v),lo=Math.min(0,...vs),hi=Math.max(...vs,1),x=i=>m.l+i/(pts.length-1||1)*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo||1)*(H-m.t-m.b);
+ const ticks=[lo,(lo+hi)/2,hi],path=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+ const li=vs.indexOf(Math.min(...vs));
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ svg.innerHTML=`${ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="currentColor" stroke-opacity=".12"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${Y(t)}</text>`).join('')}
+ ${lo<0?`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#e2481c" stroke-dasharray="4 4"/>`:''}
+ ${[0,30,60,90].filter(i=>i<pts.length).map(i=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${md(pts[i].d)}</text>`).join('')}
+ <path d="${path}" fill="none" stroke="var(--bar)" stroke-width="2"/>
+ <circle cx="${x(li)}" cy="${y(vs[li])}" r="5" fill="#e2481c" stroke="var(--bg)" stroke-width="2"/>
+ <line id="cx" y1="${m.t}" y2="${H-m.b}" stroke="currentColor" stroke-opacity=".3" visibility="hidden"/>
+ <rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent" id="hit"/>`;
+ const tip=$('#tip'),cx=$('#cx');
+ $('#hit').onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(pts.length-1,Math.round((e.clientX-r.left-m.l)/(W-m.l-m.r)*(pts.length-1))));
+  cx.setAttribute('x1',x(i));cx.setAttribute('x2',x(i));cx.setAttribute('visibility','visible');tip.textContent=`${md(pts[i].d)}　${Y(pts[i].v)}`;tip.style.opacity=1;tip.style.left=Math.min(x(i)+8,W-150)+'px';tip.style.top='8px'};
+ $('#hit').onpointerleave=()=>{tip.style.opacity=0;cx.setAttribute('visibility','hidden')};
+}
+
+V.trace=()=>`<h2>ロットをたどる</h2>
+ <p class="lead">ロット番号を入れると、その原料がどの製品になり、どこへ出荷されたか（または製品がどの原料から作られたか）を表示します。回収や問い合わせのときに使います。</p>
+ <div class="bar"><input type="search" id="tq" placeholder="ロット番号（例：6131425）" value="${esc(traceQ)}"></div><div id="tres">${traceHTML()}</div>`;
+let traceQ='';
+function traceHTML(){
+ if(!traceQ)return '';
+ const l=lots().find(x=>x.lotNo===traceQ)||lots().find(x=>String(x.lotNo).includes(traceQ));
+ if(!l)return '<p class="empty">そのロット番号は見つかりません。</p>';
+ const P=Object.values(S.prod),A=Object.values(S.sales);
+ const made=P.find(p=>p.newLot===l.id),used=P.filter(p=>(p.inputs||[]).some(i=>i.lot===l.id));
+ const shipped=A.filter(s=>s.lot===l.id),down=used.flatMap(p=>A.filter(s=>s.lot===p.newLot).map(s=>({...s,via:p.newLotNo})));
+ const mv=Object.values(S.moves).filter(m=>m.lot===l.id).sort((a,b)=>a.date<b.date?-1:1);
+ return `<div class="trace">
+  <div class="tc"><h4>さかのぼり（原料）</h4>${made?`<p>${esc(made.date)} に製造</p>${(made.inputs||[]).map(i=>`<p>原料 <a href="#trace" data-tr="${esc(i.lotNo)}">${esc(i.lotNo)}</a> ${esc(i.item)} ${N(i.kg,1)}kg</p>`).join('')}`:`<p>${esc(l.src||'入庫')}（${esc(l.inDate)}）</p><p class="muted">${esc(l.pack)}</p>`}</div>
+  <div class="tc"><h4>このロット</h4><p><b>${esc(l.lotNo)}</b> ${esc(l.item)}</p><p>${esc(l.spec)}</p><p>入庫 ${esc(l.inDate)}・${N(l.inCases,1)}ケース</p><p>残り ${N(l.cases,1)}ケース・${N(l.kg,2)}kg</p>${l.best?`<p>賞味期限 ${esc(l.best)}</p>`:''}</div>
+  <div class="tc"><h4>行き先</h4>${used.map(p=>`<p>${esc(p.date)} 製造に使用 → <a href="#trace" data-tr="${esc(p.newLotNo)}">${esc(p.newLotNo)}</a> ${esc(p.product)}</p>`).join('')}${[...shipped,...down].map(s=>`<p>${esc(s.date)} 出荷 → <b>${esc(s.partner)}</b> ${N(s.kg,1)}kg${s.via?`（${esc(s.via)}経由）`:''}</p>`).join('')||(used.length?'':'<p class="muted">まだ出荷も製造使用もありません。</p>')}</div>
+ </div>
+ ${mv.length?`<h3>動きの記録</h3><table class="stack"><thead><tr><th>日付</th><th>種類</th><th class="n">ケース</th><th class="n">kg</th><th>内容</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.type)}</td><td class="n">${N(m.cases,1)}</td><td class="n">${N(m.kg,2)}</td><td>${esc(m.note)}</td></tr>`).join('')}</tbody></table>`:''}`;
+}
+
+V.master=()=>{
+ const I=Object.values(S.items).sort((a,b)=>(a.cat+a.name).localeCompare(b.cat+b.name,'ja'));
+ const stockKg={};live().forEach(l=>stockKg[l.item]=(stockKg[l.item]||0)+num(l.kg));
+ const P=Object.values(S.partners).sort((a,b)=>(a.kind+a.name).localeCompare(b.kind+b.name,'ja'));
+ const term=p=>`${num(p.close)>=31?'末':num(p.close)+'日'}締め・${num(p.month)===0?'当月':num(p.month)===1?'翌月':num(p.month)+'か月後'}${num(p.day)>=31?'末':num(p.day)+'日'}`;
+ return `<h2>マスタ</h2><p class="lead">品目の評価単価（1kgあたりの原価）を入れると、在庫金額と粗利が出ます。取引先の締め日と支払日を入れると、入金予定日が正しくなります。</p>
+ <h3>取引先 <button class="btn sm main" id="newPartner">＋ 追加</button></h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>名前</th><th>区分</th><th>条件</th><th>メモ</th><th></th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.kind)}</td><td>${term(p)}</td><td>${esc(p.note)}</td><td><button class="btn sm" data-ep="${esc(p.id)}">編集</button></td></tr>`).join('')}</tbody></table></div>
+ <h3>品目 <button class="btn sm main" id="newItem">＋ 追加</button></h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>品名</th><th>分類</th><th class="n">在庫kg</th><th class="n">評価単価/kg</th><th class="n">標準売価/kg</th><th></th></tr></thead><tbody>${I.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td class="n">${N(stockKg[i.name]||0,1)}</td><td class="n">${i.cost?Y(i.cost):'<span class="tag w">未設定</span>'}</td><td class="n">${i.price?Y(i.price):'—'}</td><td><button class="btn sm" data-ei="${esc(i.id)}">編集</button></td></tr>`).join('')}</tbody></table></div>`;
+};
+
+/* ---------- 入力フォーム ---------- */
+const F=(id,lab,attrs='',cls='')=>`<div class="${cls}"><label for="${id}">${lab}</label><input id="${id}" ${attrs}></div>`;
+const Sel=(id,lab,opts,cls='')=>`<div class="${cls}"><label for="${id}">${lab}</label><select id="${id}">${opts}</select></div>`;
+const val=id=>$('#'+id)?.value??'';
+function open(html,onSubmit,onInput){
+ const f=$('#dform');f.innerHTML=html+`<div class="acts"><span></span><span><button type="button" class="btn" id="dcancel">やめる</button> <button class="btn main">保存</button></span></div>`;
+ f.onsubmit=async e=>{e.preventDefault();try{const r=await onSubmit();if(r===false)return;$('#dlg').close();render()}catch(err){toast('保存できませんでした：'+(err.message||err))}};
+ f.oninput=onInput||null;$('#dcancel').onclick=()=>$('#dlg').close();$('#dlg').showModal();onInput&&onInput();
+}
+const lotOpts=(sel)=>live().sort((a,b)=>a.inDate<b.inDate?-1:1).map(l=>`<option value="${esc(l.id)}" ${l.id===sel?'selected':''}>${esc(l.item)}｜${esc(l.lotNo)}｜残${N(l.cases,1)}c ${N(l.kg,1)}kg｜${esc(l.inDate)}</option>`).join('');
+const partOpts=(kind,sel)=>Object.values(S.partners).filter(p=>!kind||p.kind===kind).map(p=>`<option ${p.name===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+async function moveLot(l,dCases,dKg,type,note,date){
+ const nl={...l,cases:Math.max(0,Math.round((num(l.cases)+dCases)*100)/100),kg:Math.max(0,Math.round((num(l.kg)+dKg)*1000)/1000)};
+ await put('lots',nl);await put('moves',{id:uid('m'),date:date||TODAY,lot:l.id,lotNo:l.lotNo,type,cases:dCases,kg:dKg,note:note||''});
+}
+
+function newLot(){
+ open(`<h3>入庫（仕入・持ち込み）</h3><div class="fg">
+ ${F('a_item','品名','required list="items"')}<datalist id="items">${Object.values(S.items).map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+ ${Sel('a_kind','種類','<option>原料</option><option>製品</option><option>資材</option>')}
+ ${F('a_spec','規格','placeholder="例：24PC×2合"')}${F('a_pack','荷姿','value="D/B"')}
+ ${F('a_cases','ケース数','type="number" step="any" required')}${F('a_kgpc','1ケースのkg','type="number" step="any" required')}
+ ${F('a_in','入庫日',`type="date" value="${TODAY}" required`)}${F('a_best','賞味期限','type="date"')}
+ ${F('a_lot','ロット番号','placeholder="空なら自動で付けます"')}${F('a_wh','保管場所','value="W02" list="whs"')}<datalist id="whs"><option value="W02"><option value="本社冷凍庫"><option value="本社冷蔵庫"></datalist>
+ ${Sel('a_sup','仕入先（任意）','<option value="">—</option>'+partOpts('仕入先'),'w2')}
+ ${F('a_amt','仕入金額（税抜・任意。入れると支払予定に入ります）','type="number" step="1"','w2')}
+ </div><div class="calc" id="a_calc"></div>`,async()=>{
+  const id=uid('L'),lotNo=val('a_lot').trim()||'R'+TODAY.slice(2).replace(/-/g,'')+'-'+id.slice(-3).toUpperCase();
+  const c=num(val('a_cases')),k=num(val('a_kgpc'));
+  const l={id,lotNo,item:val('a_item').trim(),spec:val('a_spec'),pack:val('a_pack'),kgpc:k,inDate:val('a_in'),inCases:c,cases:c,kg:Math.round(c*k*1000)/1000,best:val('a_best'),wh:val('a_wh'),kind:val('a_kind'),src:'入庫'+(val('a_sup')?'（'+val('a_sup')+'）':'')};
+  await put('lots',l);await put('moves',{id:uid('m'),date:l.inDate,lot:id,lotNo,type:'入庫',cases:c,kg:l.kg,note:val('a_sup')});
+  await ensureItem(l.item);
+  if(num(val('a_amt'))&&val('a_sup')){const p=Object.values(S.partners).find(x=>x.name===val('a_sup'));await put('cash',{id:uid('c'),type:'out',date:dueFrom(l.inDate,p),who:val('a_sup'),what:l.item+' 仕入',amount:num(val('a_amt'))})}
+  toast('入庫しました：'+lotNo);
+ },()=>{$('#a_calc').textContent=`合計 ${N(num(val('a_cases'))*num(val('a_kgpc')),2)}kg`});
+}
+async function ensureItem(name){if(name&&!itemBy(name))await put('items',{id:uid('i'),name,cat:catOf(name),cost:'',price:''})}
+
+function adjLot(id){const l=S.lots[id];
+ open(`<h3>在庫の調整（棚卸・廃棄など）</h3><p>${esc(l.item)}｜${esc(l.lotNo)}｜いま ${N(l.cases,1)}ケース・${N(l.kg,2)}kg</p><div class="fg">
+ ${F('j_cases','実際のケース数',`type="number" step="any" value="${esc(l.cases)}" required`)}${F('j_kg','実際のkg',`type="number" step="any" value="${esc(l.kg)}" required`)}
+ ${Sel('j_type','理由','<option>棚卸差</option><option>廃棄</option><option>カフェ使用</option><option>サンプル</option><option>その他</option>')}${F('j_date','日付',`type="date" value="${TODAY}"`)}
+ ${F('j_note','メモ','','w2')}</div>`,async()=>{
+  await moveLot(l,num(val('j_cases'))-num(l.cases),num(val('j_kg'))-num(l.kg),val('j_type'),val('j_note'),val('j_date'));toast('在庫を直しました');
+ });
+}
+
+function newSale(lotId){
+ open(`<h3>出荷を記録</h3><div class="fg">
+ ${F('s_date','出荷日',`type="date" value="${TODAY}" required`)}${F('s_p','取引先','required list="plist"')}<datalist id="plist">${Object.values(S.partners).filter(p=>p.kind!=='仕入先').map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
+ ${Sel('s_lot','ロット（古い順。上から出すのが基本）',lotOpts(lotId),'w2')}
+ ${F('s_cases','ケース数','type="number" step="any" required')}${F('s_kg','kg（不定貫は実重量に直す）','type="number" step="any" required')}
+ ${Sel('s_unit','単価の単位','<option value="kg">kgあたり</option><option value="case">ケースあたり</option>')}${F('s_price','単価（税抜）','type="number" step="any" required')}
+ ${F('s_due','入金予定日','type="date"')}${F('s_note','メモ')}
+ </div><div class="calc" id="s_calc"></div>`,async()=>{
+  const l=S.lots[val('s_lot')];if(!l)throw new Error('ロットを選んでください');
+  const c=num(val('s_cases')),k=num(val('s_kg'));if(k>num(l.kg)+0.001){toast('在庫より多く出そうとしています');return false}
+  const amt=Math.round(val('s_unit')==='case'?c*num(val('s_price')):k*num(val('s_price')));
+  const p=Object.values(S.partners).find(x=>x.name===val('s_p').trim());
+  const s={id:uid('s'),date:val('s_date'),partner:val('s_p').trim(),lot:l.id,lotNo:l.lotNo,item:l.item,cases:c,kg:k,unit:val('s_unit'),price:num(val('s_price')),amount:amt,due:val('s_due')||dueFrom(val('s_date'),p),paid:false,note:val('s_note')};
+  await put('sales',s);await moveLot(l,-c,-k,'出荷',s.partner,s.date);
+  if(!p)await put('partners',{id:uid('p'),name:s.partner,kind:'得意先',close:31,month:1,day:31,note:'条件は仮（末締め翌月末）'});
+  toast('出荷を記録しました');
+ },e=>{
+  const l=S.lots[val('s_lot')];if(!l)return;
+  if(e&&e.target&&e.target.id==='s_cases')$('#s_kg').value=Math.round(num(val('s_cases'))*num(l.kgpc)*1000)/1000;
+  if(e&&e.target&&e.target.id==='s_lot'){$('#s_cases').value='';$('#s_kg').value=''}
+  if(!e&&!val('s_price')){const it=itemBy(l.item);if(it?.price)$('#s_price').value=it.price}
+  const amt=val('s_unit')==='case'?num(val('s_cases'))*num(val('s_price')):num(val('s_kg'))*num(val('s_price'));
+  const c=costOf(l)*num(val('s_kg'));
+  const p=Object.values(S.partners).find(x=>x.name===val('s_p').trim());
+  $('#s_calc').textContent=`金額 ${Y(amt)}${c?`　原価 ${Y(c)}　粗利 ${Y(amt-c)}（${amt?N((amt-c)/amt*100,1):0}%）`:''}　入金予定 ${val('s_due')||dueFrom(val('s_date')||TODAY,p)}`;
+ });
+}
+
+function newProd(){
+ const row=()=>`<div class="rawrow"><select class="inp p_lot">${lotOpts()}</select><input class="inp p_kg" type="number" step="any" placeholder="使ったkg"><button type="button" class="btn sm p_rm" aria-label="この原料を外す">×</button></div>`;
+ open(`<h3>製造を記録</h3><div class="fg">
+ ${F('p_date','製造日',`type="date" value="${TODAY}" required`)}${F('p_prod','製品名','required list="items"')}<datalist id="items">${Object.values(S.items).map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>
+ <div class="w2"><label>使った原料ロットとkg</label><div id="raws">${row()}</div><button type="button" class="btn sm" id="addRaw">＋ 原料を追加</button></div>
+ ${F('p_out','出来高 kg','type="number" step="any" required')}${F('p_kgpc','1ケースのkg','type="number" step="any" required')}
+ ${F('p_spec','規格','placeholder="例：150g×30P×2合"')}${F('p_best','賞味期限','type="date"')}
+ ${F('p_workers','作業人数','type="number" step="1"')}${F('p_hours','作業時間（h）','type="number" step="any"')}
+ ${F('p_wh','保管場所','value="W02"')}${F('p_note','メモ')}
+ </div><div class="calc" id="p_calc"></div>`,async()=>{
+  const ins=[...document.querySelectorAll('#raws .rawrow')].map(r=>({l:S.lots[r.querySelector('.p_lot').value],kg:num(r.querySelector('.p_kg').value)})).filter(x=>x.l&&x.kg>0);
+  if(!ins.length){toast('原料ロットとkgを入れてください');return false}
+  for(const x of ins)if(x.kg>num(x.l.kg)+0.001){toast(x.l.lotNo+' の在庫が足りません');return false}
+  const out=num(val('p_out')),kgpc=num(val('p_kgpc'))||1,cases=Math.round(out/kgpc*100)/100;
+  const id=uid('L'),lotNo='P'+val('p_date').slice(2).replace(/-/g,'')+'-'+id.slice(-3).toUpperCase();
+  const inKg=ins.reduce((a,x)=>a+x.kg,0);
+  await put('lots',{id,lotNo,item:val('p_prod').trim(),spec:val('p_spec'),pack:'D/B',kgpc,inDate:val('p_date'),inCases:cases,cases,kg:out,best:val('p_best'),wh:val('p_wh'),kind:'製品',src:'製造'});
+  for(const x of ins)await moveLot(x.l,-Math.round(x.kg/(num(x.l.kgpc)||1)*100)/100,-x.kg,'製造使用',lotNo,val('p_date'));
+  await put('moves',{id:uid('m'),date:val('p_date'),lot:id,lotNo,type:'製造出来',cases,kg:out,note:''});
+  await put('prod',{id:uid('pr'),date:val('p_date'),product:val('p_prod').trim(),inputs:ins.map(x=>({lot:x.l.id,lotNo:x.l.lotNo,item:x.l.item,kg:x.kg})),inKg,outKg:out,workers:num(val('p_workers')),hours:num(val('p_hours')),newLot:id,newLotNo:lotNo,note:val('p_note')});
+  await ensureItem(val('p_prod').trim());toast('製造を記録しました：'+lotNo);
+ },()=>{
+  const ins=[...document.querySelectorAll('#raws .p_kg')].reduce((a,i)=>a+num(i.value),0),out=num(val('p_out')),h=num(val('p_workers'))*num(val('p_hours'));
+  $('#p_calc').textContent=`原料 ${N(ins,1)}kg → 出来高 ${N(out,1)}kg　歩留まり ${ins?N(out/ins*100,1)+'%':'—'}${h?`　1人時 ${N(out/h,1)}kg`:''}${num(val('p_kgpc'))?`　${N(out/num(val('p_kgpc')),1)}ケース`:''}`;
+ });
+ $('#addRaw').onclick=()=>{$('#raws').insertAdjacentHTML('beforeend',row())};
+ $('#raws').onclick=e=>{if(e.target.closest('.p_rm')&&document.querySelectorAll('#raws .rawrow').length>1)e.target.closest('.rawrow').remove()};
+}
+
+function cashForm(type,x){
+ open(`<h3>${type==='in'?'入金予定':'支払予定'}</h3><div class="fg">
+ ${F('c_date','日付',`type="date" value="${esc(x?.date||TODAY)}" required`)}${F('c_amt','金額（円）',`type="number" step="1" value="${esc(x?.amount||'')}" required`)}
+ ${F('c_who','相手',`list="plist2" value="${esc(x?.who||'')}" required`)}<datalist id="plist2">${Object.values(S.partners).map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
+ ${F('c_what','内容',`value="${esc(x?.what||'')}" placeholder="例：11月分 請求書、給与、リース料"`)}</div>`,async()=>{
+  await put('cash',{id:x?.id||uid('c'),type,date:val('c_date'),amount:num(val('c_amt')),who:val('c_who'),what:val('c_what'),done:false});toast('予定を入れました');
+ });
+}
+function csvForm(){
+ open(`<h3>CSVを貼り付けて取り込む</h3><p class="muted">会計らくだ・INVOY・受信FAX台帳などから「日付, 相手, 金額, 内容」の順の表を貼り付けてください。金額がマイナスなら支払、プラスなら入金として入ります。1行目が見出しなら飛ばします。</p>
+ <label for="c_csv">貼り付け</label><textarea id="c_csv" rows="8" placeholder="2026/12/25,タツミ産業,-48000,11月分資材"></textarea>
+ ${Sel('c_def','金額に符号がないとき','<option value="out">支払として入れる</option><option value="in">入金として入れる</option>')}<div class="calc" id="c_calc"></div>`,async()=>{
+  const rows=parseCsv(val('c_csv'));if(!rows.length){toast('読める行がありません');return false}
+  for(const r of rows)await put('cash',{id:uid('c'),...r,done:false});toast(rows.length+'件を取り込みました');
+ },()=>{$('#c_calc').textContent=`読める行：${parseCsv(val('c_csv')).length}件`});
+}
+function parseCsv(t){
+ return String(t).split(/\r?\n/).map(l=>l.split(/\t|,/).map(s=>s.trim().replace(/^"|"$/g,''))).filter(c=>c.length>=3).map(c=>{
+  const d=c[0].replace(/\//g,'-').replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/,(m,y,mo,da)=>`${y}-${mo.padStart(2,'0')}-${da.padStart(2,'0')}`);
+  const raw=c[2].replace(/[¥,円\s]/g,'');const a=parseFloat(raw);if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!isFinite(a))return null;
+  const type=/^-|^△|^▲/.test(raw)?'out':/^\+/.test(raw)?'in':val('c_def')||'out';
+  return {type,date:d,who:c[1],amount:Math.abs(a),what:c[3]||''}}).filter(Boolean);
+}
+function partnerForm(p){
+ open(`<h3>取引先</h3><div class="fg">${F('t_name','名前',`value="${esc(p?.name||'')}" required`,'w2')}
+ ${Sel('t_kind','区分',['得意先','仕入先','両方'].map(k=>`<option ${p?.kind===k?'selected':''}>${k}</option>`).join(''))}${F('t_close','締め日（末日は31）',`type="number" value="${esc(p?.close??31)}"`)}
+ ${F('t_month','何か月後に（当月0・翌月1）',`type="number" value="${esc(p?.month??1)}"`)}${F('t_day','何日に（末日は31）',`type="number" value="${esc(p?.day??31)}"`)}
+ ${F('t_note','メモ',`value="${esc(p?.note||'')}"`,'w2')}</div>`,async()=>{
+  await put('partners',{id:p?.id||uid('p'),name:val('t_name').trim(),kind:val('t_kind'),close:num(val('t_close')),month:num(val('t_month')),day:num(val('t_day')),note:val('t_note')});toast('保存しました');
+ });
+}
+function itemForm(i){
+ open(`<h3>品目</h3><div class="fg">${F('i_name','品名',`value="${esc(i?.name||'')}" required ${i?'readonly':''}`,'w2')}
+ ${F('i_cat','分類',`value="${esc(i?.cat||'')}" list="cats"`)}<datalist id="cats">${[...CATS.map(c=>c[0]),'その他'].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ ${F('i_cost','評価単価（円/kg・原価）',`type="number" step="any" value="${esc(i?.cost||'')}"`)}${F('i_price','標準売価（円/kg）',`type="number" step="any" value="${esc(i?.price||'')}"`)}</div>`,async()=>{
+  await put('items',{id:i?.id||uid('i'),name:val('i_name').trim(),cat:val('i_cat')||catOf(val('i_name')),cost:val('i_cost')===''?'':num(val('i_cost')),price:val('i_price')===''?'':num(val('i_price'))});toast('保存しました');
+ });
+}
+function cashCfg(){const c=S.cfg.main||{};
+ open(`<h3>現預金残高</h3><div class="fg">${F('k_cash','すべての口座の合計（円）',`type="number" step="1" value="${esc(c.cash??'')}" required`)}${F('k_date','いつ時点か',`type="date" value="${esc(c.cashDate||TODAY)}"`)}</div><p class="muted">この日より後の予定だけを足し引きします。</p>`,async()=>{
+  await put('cfg',{...c,id:'main',cash:num(val('k_cash')),cashDate:val('k_date')});toast('保存しました');
+ });
+}
+
+/* ---------- 取消 ---------- */
+async function undoSale(id){const s=S.sales[id],l=S.lots[s.lot];if(l)await moveLot(l,num(s.cases),num(s.kg),'出荷取消',s.partner);await del('sales',id);toast('出荷を取り消しました')}
+async function undoProd(id){const p=S.prod[id],nl=S.lots[p.newLot];
+ if(nl&&num(nl.kg)+0.001<num(p.outKg)){toast('この製品ロットはもう出荷されているので取り消せません');return}
+ for(const i of p.inputs||[]){const l=S.lots[i.lot];if(l)await moveLot(l,Math.round(i.kg/(num(l.kgpc)||1)*100)/100,i.kg,'製造取消',p.newLotNo)}
+ if(nl)await del('lots',nl.id);await del('prod',id);toast('製造を取り消しました')}
+
+/* ---------- 描画とイベント ---------- */
+let route='home';
+function render(){
+ if(!V[route])route='home';
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ const v=$('#view'),fo=document.activeElement?.id,pos=fo&&document.activeElement.selectionStart;
+ v.innerHTML=V[route]();
+ if(fo&&$('#'+fo)&&v.contains($('#'+fo))){const e=$('#'+fo);e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}
+ if(route==='money')drawChart();
+}
+let rq=0;const later=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{if(!$('#dlg').open)render()})};
+function go(){route=(location.hash||'#home').slice(1);render();scrollTo(0,0)}
+addEventListener('hashchange',go);
+$('#dlg').addEventListener('close',render);
+$('#view').addEventListener('input',e=>{
+ if(e.target.id==='q'){q=e.target.value.trim().toLowerCase();render()}
+ if(e.target.id==='tq'){traceQ=e.target.value.trim();$('#tres').innerHTML=traceHTML()}
+});
+$('#view').addEventListener('click',async e=>{
+ const b=e.target.closest('button,a[data-tr]');if(!b)return;const d=b.dataset;
+ try{
+  if(d.cat){cat=d.cat;render()}
+  else if(b.id==='grp'){groupBy=!groupBy;render()}
+  else if(b.id==='zero'){showZero=!showZero;render()}
+  else if(b.id==='newLot')newLot();
+  else if(d.out)newSale(d.out);
+  else if(d.adj)adjLot(d.adj);
+  else if(b.id==='newSale')newSale();
+  else if(b.id==='newProd')newProd();
+  else if(d.delprod){if(b.dataset.sure){await undoProd(d.delprod);render()}else{b.dataset.sure=1;b.textContent='本当に取消'}}
+  else if(d.delsale){if(b.dataset.sure){await undoSale(d.delsale);render()}else{b.dataset.sure=1;b.textContent='本当に取消'}}
+  else if(d.paid){const s=S.sales[d.paid];await put('sales',{...s,paid:!s.paid});render()}
+  else if(d.done){const c=S.cash[d.done];await put('cash',{...c,done:!c.done});render()}
+  else if(d.delcash){if(b.dataset.sure){await del('cash',d.delcash);render()}else{b.dataset.sure=1;b.textContent='本当に削除'}}
+  else if(b.id==='setCash')cashCfg();
+  else if(b.id==='newOut')cashForm('out');
+  else if(b.id==='newIn')cashForm('in');
+  else if(b.id==='csv')csvForm();
+  else if(b.id==='newPartner')partnerForm();
+  else if(d.ep)partnerForm(S.partners[d.ep]);
+  else if(b.id==='newItem')itemForm();
+  else if(d.ei)itemForm(S.items[d.ei]);
+  else if(d.tr){e.preventDefault();traceQ=d.tr;const t=$('#tq');if(t)t.value=traceQ;$('#tres').innerHTML=traceHTML()}
+ }catch(err){toast('できませんでした：'+(err.message||err))}
+});
+const ro=new ResizeObserver(()=>{if(route==='money')drawChart()});ro.observe(document.body);
+
+go();
+const timer=setTimeout(()=>{if(loaded.size<COLS.length)$('#sync').textContent='データの読み込みに時間がかかっています。ページを開き直してください。'},10000);
+claude.use('db').then(d=>{
+ db=d;if(!d){clearTimeout(timer);$('#sync').textContent='この画面ではデータベースに接続できません（閲覧のみ）';return}
+ COLS.forEach(c=>d.collection(c).onSnapshot(snap=>{
+  const o={};snap.docs.forEach(x=>{o[x.id]={id:x.id,...x.data()}});S[c]=o;loaded.add(c);
+  if(loaded.size===COLS.length){clearTimeout(timer);$('#sync').textContent='保存先と同期中';}
+  later();
+ },err=>{$('#sync').textContent='読み込みエラー：'+(err?.message||err)}));
+}).catch(err=>{clearTimeout(timer);$('#sync').textContent='接続できません：'+(err?.message||err)});
+}
+</script>
+</body>
+</html>

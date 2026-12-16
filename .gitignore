@@ -1,0 +1,10 @@
+# 実行時のデータ・控え
+gyomu-hub/data.json
+gyomu-hub/data.tmp
+gyomu-hub/backup/
+# 作って出すもの（build_artifact.py / make_seed.py の出力）
+gyomu-hub/artifact/
+ichigen-kanri/seed/docs/
+*.zip
+__pycache__/
+.env
