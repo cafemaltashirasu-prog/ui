@@ -8,3 +8,5 @@ ichigen-kanri/seed/docs/
 *.zip
 __pycache__/
 .env
+# 社員名など社内情報を含むため公開しない
+gyomu-hub/seed.json
